@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ExternalLink,
   Maximize2,
@@ -39,6 +39,7 @@ const createProjectGroups = (projects) => [
 const ProjectShowcase = () => {
   const [activeGroupId, setActiveGroupId] = useState('it');
   const [selectedVideo, setSelectedVideo] = useState(null);
+  const driveFrameRef = useRef(null);
 
   const showcaseProjects = [...personalProjects, ...academicProjects];
   const projectGroups = createProjectGroups(showcaseProjects);
@@ -53,6 +54,21 @@ const ProjectShowcase = () => {
   };
 
   const closeVideo = () => setSelectedVideo(null);
+
+  const enterVideoFullscreen = async () => {
+    const frame = driveFrameRef.current;
+    if (!frame) return;
+
+    try {
+      if (frame.requestFullscreen) {
+        await frame.requestFullscreen();
+      } else if (frame.webkitRequestFullscreen) {
+        frame.webkitRequestFullscreen();
+      }
+    } catch (error) {
+      // The built-in Google Drive fullscreen control remains available.
+    }
+  };
 
   return (
     <>
@@ -294,6 +310,16 @@ const ProjectShowcase = () => {
                 </h3>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={enterVideoFullscreen}
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-400/20"
+                  aria-label="View video fullscreen"
+                  title="View fullscreen"
+                >
+                  <Maximize2 size={14} />
+                  <span className="hidden sm:inline">Fullscreen</span>
+                </button>
                 <a
                   href={googleDrivePreview(selectedVideo.video)}
                   target="_blank"
@@ -313,14 +339,17 @@ const ProjectShowcase = () => {
               </div>
             </div>
 
-            <div className="aspect-video w-full bg-black">
+            <div
+              ref={driveFrameRef}
+              className="relative aspect-video w-full overflow-hidden bg-black"
+            >
               <iframe
                 src={googleDrivePreview(selectedVideo.video)}
                 title={`${selectedVideo.title} demonstration video`}
                 allow="autoplay; fullscreen; picture-in-picture"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"
-                className="h-full w-full border-0"
+                className="absolute inset-0 h-full w-full border-0"
               />
             </div>
 
